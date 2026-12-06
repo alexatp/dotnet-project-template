@@ -1,0 +1,97 @@
+name: Validate Project Request
+
+on:
+  issues:
+    types:
+      - opened
+
+permissions:
+  issues: write
+
+jobs:
+  validate-request:
+    name: Validate Project Request
+    if: contains(github.event.issue.labels.*.name, 'project-request')
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Validate issue fields
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const issue = context.payload.issue;
+            const body = issue.body || "";
+
+            function getField(label) {
+              const sections = body.split(/^### /m);
+
+              const section = sections.find(
+                text => text.split("\n")[0].trim() === label
+              );
+
+              if (!section) return "";
+
+              return section
+                .split("\n")
+                .slice(1)
+                .join("\n")
+                .trim();
+            }
+
+            const name = getField("Nome do repositório");
+            const description = getField("Descrição do projeto");
+            const visibility = getField("Visibilidade");
+
+            const errors = [];
+
+            const validName =
+              /^[a-z0-9]+(?:[a-z0-9-]*[a-z0-9])?$/.test(name) &&
+              name.length <= 100;
+
+            if (!validName) {
+              errors.push(
+                "Nome inválido. Use até 100 caracteres: letras minúsculas, números e hífens. Não comece nem termine com hífen."
+              );
+            }
+
+            if (!description || description === "_No response_") {
+              errors.push("A descrição é obrigatória.");
+            }
+
+            if (!["Público", "Privado"].includes(visibility)) {
+              errors.push("Selecione Público ou Privado.");
+            }
+
+            const success = errors.length === 0;
+
+            const message = success
+              ? [
+                  "## Solicitação validada",
+                  "",
+                  "Os campos obrigatórios foram validados.",
+                  "",
+                  `- Repositório: \`${name}\``,
+                  `- Visibilidade: ${visibility}`,
+                  "",
+                  "A criação automática ainda não está habilitada."
+                ].join("\n")
+              : [
+                  "## Solicitação inválida",
+                  "",
+                  "Foram encontrados os seguintes problemas:",
+                  "",
+                  ...errors.map(error => `- ${error}`),
+                  "",
+                  "Revise os campos da solicitação."
+                ].join("\n");
+
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: issue.number,
+              body: message
+            });
+
+            if (!success) {
+              core.setFailed("A solicitação contém dados inválidos.");
+            }
