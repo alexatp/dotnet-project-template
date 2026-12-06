@@ -1,0 +1,40 @@
+name: Solicitar novo projeto .NET
+description: Solicite a criação de um repositório usando a Project Factory.
+title: "[Novo Projeto] "
+labels:
+  - project-request
+
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Preencha os campos abaixo para solicitar um novo projeto .NET.
+
+  - type: input
+    id: project-name
+    attributes:
+      label: Nome do repositório
+      description: Use letras minúsculas, números e hífens.
+      placeholder: minha-api-financeira
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: Descrição do projeto
+      description: Explique brevemente o objetivo da aplicação.
+      placeholder: API para gerenciamento financeiro.
+    validations:
+      required: true
+
+  - type: dropdown
+    id: visibility
+    attributes:
+      label: Visibilidade
+      description: Escolha quem poderá visualizar o repositório.
+      options:
+        - Público
+        - Privado
+    validations:
+      required: true
